@@ -21,17 +21,24 @@ movies_df, indices, tfidf_matrix = load_data()
 st.title("🎬 Movie Recommendation System")
 st.caption("Content-Based Filtering via TF-IDF & Cosine Similarity")
 
-# Filter dropdown to top 3,000 rated movies to eliminate typing lag
-popular_titles = sorted(
-    movies_df[movies_df["vote_average"] > 5.0]["title"]
-    .drop_duplicates()
-    .tolist()[:5000]
-)
-selected_movie = st.selectbox("Search or choose a movie:", popular_titles)
+# 1. Responsive Text Input (Zero lag)
+query = st.text_input("Search for any movie title:", value="Avatar")
 top_n = st.slider("Number of recommendations:", min_value=3, max_value=10, value=5)
 
-if st.button("Recommend", type="primary"):
-    if selected_movie in indices:
+# 2. Filter matches dynamically across all 45,000+ movies (limits to 15 dropdown items)
+if query.strip():
+    q = query.strip().lower()
+    matched_titles = [
+        t for t in indices.index 
+        if isinstance(t, str) and q in t.lower()
+    ][:15]
+else:
+    matched_titles = []
+
+if matched_titles:
+    selected_movie = st.selectbox("Select exact movie:", matched_titles)
+    
+    if st.button("Recommend", type="primary"):
         idx = indices[selected_movie]
         if isinstance(idx, pd.Series):
             idx = idx.iloc[0]
@@ -50,5 +57,6 @@ if st.button("Recommend", type="primary"):
 
             st.markdown(f"**{rank}. {title}**")
             st.caption(f"⭐ Rating: {rating} | 🎯 Similarity: {score:.3f}")
-    else:
-        st.error("Movie not found in index.")
+else:
+    if query.strip():
+        st.warning(f"No movie found matching '{query}'. Try typing part of the title.")
